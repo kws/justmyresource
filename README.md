@@ -482,3 +482,17 @@ MIT License - see LICENSE file for details.
 
 Contributions are welcome! Please read the architecture documentation in `docs/architecture.md` and follow the project philosophy outlined in `AGENTS.md`.
 
+
+## Publishing a release
+
+Commit the release version in `pyproject.toml` on a clean `main` branch.
+Run `just release X.Y.Z` to push the commit and annotated tag together.
+The [Release workflow](.github/workflows/release.yml) checks the tag and package
+version, builds the distributions, runs the tests and verifies the metadata.
+A separate publish job downloads those artifacts and uses PyPI Trusted
+Publishing. PyPI trusts the workflow `release.yml` in `kws/justmyresource`
+with the GitHub environment `pypi`.
+
+To check an existing tag, run the Release workflow from `main` with that tag
+as input. The manual run defaults to build and test only. Select **Publish to
+PyPI** to publish an existing tag whose version has yet to reach PyPI.
