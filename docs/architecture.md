@@ -686,11 +686,24 @@ def get_resource_provider():
 
 This eliminates boilerplate and ensures consistent behavior across packs. The helper provides:
 
-- **Lazy loading**: Zip only opened when resources are accessed
+- **Lazy loading**: The first read or listing opens the ZIP and parses its directory once.
 - **Efficient listing**: Resource list is cached, no content loading during listing
 - **Manifest support**: Optional `pack_manifest.json` for metadata
 - **Variant support**: Handles subdirectories (e.g., `outlined/icon.svg`)
 - **Error handling**: Helpful error messages with suggestions for missing resources
+
+Each `ZippedResourcePack` owns its reader. Reads, directory lookups and
+`close()` share a per-pack lock. Listing takes a snapshot of the names and
+releases the lock before yielding. Missing-name suggestions use the same
+directory. Each lookup still reads the requested member and returns fresh
+metadata. Other packs and the registry have no shared reader state.
+
+The archive should stay unchanged while the reader is open. Calling
+`close()` or leaving a `with` block releases the stream and clears the name
+list. The next access retries opening the archive. Manifest metadata stays
+with the pack instance. A new process opens its own reader after a fork or
+when a pack is unpickled. Collection also releases the stream for packs
+that outlive their callers, such as those held by a registry.
 
 ### 8.5 Online Source Pack Implementation
 
@@ -911,7 +924,7 @@ justmyresource --json --default-prefix lucide list --filter "arrow-*"
 | **Application-level** | Consumer (e.g. invariant_gfx `ArtifactStore`) | ✅ Yes | DiskStore/MemoryStore cache by manifest digest |
 | **HTTP-level** | HTTP client library | ✅ Yes | `hishel` for httpx, `requests-cache` for requests |
 | **OS-level** | TCP/DNS stack | ✅ Yes | Automatic connection reuse, DNS caching |
-| **Pack-level** | Pack implementation | ✅ Yes | `ZippedResourcePack._resource_list` caches namelist |
+| **Pack-level** | Pack implementation | ✅ Yes | `ZippedResourcePack` reuses the ZIP reader and sorted names |
 
 #### 9.2.2 Why No Registry-Level Caching?
 

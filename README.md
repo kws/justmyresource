@@ -378,7 +378,19 @@ def get_resource_provider():
     return MyIconPack()
 ```
 
-This provides zip reading, caching, manifest support, and error handling out of the box.
+The first lookup or listing opens the ZIP. Subsequent requests reuse its
+directory, including requests for different icons. Each pack holds one open
+archive per process and reads the requested bytes on demand.
+
+If you manage a pack directly, use it as a context manager or call
+`pack.close()` to release the file and cached names. The next request opens
+the archive again. Create a new pack if the manifest has also changed.
+
+```python
+with MyIconPack() as pack:
+    for name in pack.list_resources():
+        icon = pack.get_resource(name)
+```
 
 ## Architecture
 
