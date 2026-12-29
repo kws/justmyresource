@@ -8,13 +8,22 @@ import json
 import sys
 from collections import defaultdict
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TypedDict
 
 from justmyresource.core import ResourceRegistry
 from justmyresource.types import PackInfo, ResourceInfo
 
-if TYPE_CHECKING:
-    pass
+
+class _PackDetails(TypedDict, total=False):
+    qualified_name: str
+    dist_name: str
+    pack_name: str
+    aliases: list[str]
+    description: str
+    source_url: str | None
+    license_spdx: str | None
+    prefixes: list[str]
+    colliding_prefixes: list[str]
 
 
 def _get_registry(
@@ -48,15 +57,12 @@ def _format_size(size_bytes: int) -> str:
     Returns:
         Formatted size string (e.g., "1.2 KB").
     """
+    size = float(size_bytes)
     for unit in ["B", "KB", "MB", "GB"]:
-        if size_bytes < 1024.0:
-            return (
-                f"{size_bytes:.1f} {unit}"
-                if size_bytes >= 1.0
-                else f"{int(size_bytes)} {unit}"
-            )
-        size_bytes /= 1024.0
-    return f"{size_bytes:.1f} TB"
+        if size < 1024.0:
+            return f"{size:.1f} {unit}" if size >= 1.0 else f"{int(size)} {unit}"
+        size /= 1024.0
+    return f"{size:.1f} TB"
 
 
 def _is_subsequence(query: str, text: str) -> bool:
@@ -295,13 +301,13 @@ def cmd_packs(args: argparse.Namespace) -> int:
     )
     registry.discover()
 
-    packs: list[dict[str, str | list[str]]] = []
+    packs: list[_PackDetails] = []
     prefix_map = registry.get_prefix_map()
     collisions = registry.get_prefix_collisions()
 
     for qualified_name in sorted(registry.list_packs()):
         registered_pack = registry._packs[qualified_name]
-        pack_info: dict[str, str | list[str] | None] = {
+        pack_info: _PackDetails = {
             "qualified_name": qualified_name,
             "dist_name": registered_pack.dist_name,
             "pack_name": registered_pack.pack_name,

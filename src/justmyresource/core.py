@@ -467,7 +467,7 @@ class ResourceRegistry:
             # List from all packs
             for qualified_name, registered_pack in self._packs.items():
                 # Get content type hint from pack if available (duck-typed, optional)
-                content_type: str | None = getattr(
+                content_type = getattr(
                     registered_pack.pack, "default_content_type", None
                 )
                 for resource_name in registered_pack.pack.list_resources():

@@ -9,9 +9,24 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from justmyresource.cli import cmd_get, cmd_info, cmd_list, cmd_packs, main
+from justmyresource.cli import (
+    _format_size,
+    cmd_get,
+    cmd_info,
+    cmd_list,
+    cmd_packs,
+    main,
+)
 from justmyresource.types import ResourceInfo
 from tests.conftest import MockResourcePack, create_test_resource_content
+
+
+@pytest.mark.parametrize(
+    ("size", "expected"),
+    [(0, "0 B"), (1, "1.0 B"), (1536, "1.5 KB"), (1024**4, "1.0 TB")],
+)
+def test_format_size(size: int, expected: str) -> None:
+    assert _format_size(size) == expected
 
 
 @pytest.fixture

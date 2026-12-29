@@ -145,7 +145,7 @@ justmyresource list --filter "arrow-*"
 justmyresource list --verbose
 
 # JSON output
-justmyresource list --json
+justmyresource --json list
 ```
 
 #### Get Resource (Metadata-First)
@@ -163,7 +163,7 @@ justmyresource get lucide:lightbulb -o -
 justmyresource get lucide:lightbulb -o icon.svg
 
 # JSON output
-justmyresource get lucide:lightbulb --json
+justmyresource --json get lucide:lightbulb
 ```
 
 The default behavior shows metadata (size, content-type, pack info) without outputting binary data to the terminal, preventing accidental terminal corruption.
@@ -180,7 +180,7 @@ justmyresource packs
 justmyresource packs --verbose
 
 # JSON output
-justmyresource packs --json
+justmyresource --json packs
 ```
 
 #### Resource Information
@@ -192,12 +192,12 @@ Show detailed information about a specific resource:
 justmyresource info lucide:lightbulb
 
 # JSON output
-justmyresource info lucide:lightbulb --json
+justmyresource --json info lucide:lightbulb
 ```
 
 ### Global Options
 
-All commands support these global options:
+Place global options before the command.
 
 - `--json`: Output in JSON format
 - `--blocklist <packs>`: Comma-separated list of pack names to block
@@ -269,7 +269,7 @@ Override prefix mappings to resolve collisions or add custom aliases:
 registry = ResourceRegistry(
     prefix_map={
         "icons": "acme-icons/lucide",  # Map "icons" to specific pack
-        "mi": "material-icons/core",   # Custom alias
+        "mi": "material-icons/core",  # Custom alias
     }
 )
 
@@ -294,13 +294,14 @@ from pathlib import Path
 from importlib.resources import files
 from justmyresource.types import ResourceContent, ResourcePack
 
+
 class MyAppResourcePack:
     """Resource pack for application's bundled resources."""
-    
+
     def __init__(self):
         package = files("myapp.resources")
         self._base_path = Path(str(package))
-    
+
     def get_resource(self, name: str) -> ResourceContent:
         """Get resource from bundled files."""
         # Try SVG first
@@ -312,7 +313,7 @@ class MyAppResourcePack:
                     content_type="image/svg+xml",
                     encoding="utf-8",
                 )
-        
+
         # Try PNG
         png_path = self._base_path / f"{name}.png"
         if png_path.exists():
@@ -321,22 +322,24 @@ class MyAppResourcePack:
                     data=f.read(),
                     content_type="image/png",
                 )
-        
+
         raise ValueError(f"Resource not found: {name}")
-    
+
     def list_resources(self) -> Iterator[str]:
         """List all resources."""
         for path in self._base_path.iterdir():
             if path.suffix in (".svg", ".png"):
                 yield path.stem
-    
+
     def get_prefixes(self) -> list[str]:
         return ["myapp"]  # Optional aliases (pack name is auto-registered)
+
 
 # myapp/__init__.py
 def get_resource_provider():
     """Entry point factory for application's bundled resources."""
     from myapp.resources import MyAppResourcePack
+
     return MyAppResourcePack()
 ```
 
@@ -352,6 +355,7 @@ def get_resource_provider():
 # my_resource_pack/__init__.py
 from my_resource_pack.provider import MyResourcePack
 
+
 def get_resource_provider():
     """Entry point factory for resource pack."""
     return MyResourcePack()
@@ -365,14 +369,16 @@ For packs that bundle resources in a zip file, use the provided helper class:
 # my_icon_pack/__init__.py
 from justmyresource.pack_utils import ZippedResourcePack
 
+
 class MyIconPack(ZippedResourcePack):
     def __init__(self):
         super().__init__(
             package_name="my_icon_pack",
             archive_name="icons.zip",
             default_content_type="image/svg+xml",
-            prefixes=["myicons"]
+            prefixes=["myicons"],
         )
+
 
 def get_resource_provider():
     return MyIconPack()
@@ -409,11 +415,11 @@ Resources are returned as `ResourceContent` objects:
 ```python
 @dataclass(frozen=True, slots=True)
 class ResourceContent:
-    data: bytes                    # Raw resource bytes
-    content_type: str              # MIME type: "image/svg+xml", "image/png", etc.
-    encoding: str | None = None    # Encoding for text resources (e.g., "utf-8")
+    data: bytes  # Raw resource bytes
+    content_type: str  # MIME type: "image/svg+xml", "image/png", etc.
+    encoding: str | None = None  # Encoding for text resources (e.g., "utf-8")
     metadata: dict[str, Any] | None = None  # Optional pack-specific metadata
-    
+
     @property
     def text(self) -> str:
         """Decode data as text (raises if encoding is None)."""

@@ -83,6 +83,7 @@ The core abstraction is the `ResourcePack` protocol, which defines how resources
 from typing import Protocol
 from collections.abc import Iterator
 
+
 class ResourcePack(Protocol):
     """Core protocol that all resource sources must implement.
 
@@ -96,36 +97,36 @@ class ResourcePack(Protocol):
 
     def get_resource(self, name: str) -> ResourceContent:
         """Get resource content for a name.
-        
+
         Args:
             name: Resource name/identifier within this pack.
-            
+
         Returns:
             ResourceContent object containing the resource data and metadata.
-            
+
         Raises:
             ValueError: If the resource cannot be found.
         """
         ...
-    
+
     def get_prefixes(self) -> list[str]:
         """Return list of optional alias prefixes that map to this pack.
-        
+
         Prefixes are convenience aliases for namespace disambiguation.
         For example, a pack with prefix "luc" can be accessed as "luc:lightbulb".
 
         Note: The pack's entry point name and qualified name (dist/pack)
         are automatically registered as prefixes. This method only provides
         additional short aliases.
-        
+
         Returns:
             List of prefix strings (e.g., ["luc", "mi"]).
         """
         ...
-    
+
     def get_pack_info(self) -> PackInfo:
         """Return metadata describing this resource pack.
-        
+
         Returns:
             PackInfo object containing description, source URL, and license information.
         """
@@ -245,14 +246,15 @@ The entry point factory function can return the pack in several formats:
 # my_icon_pack/__init__.py
 from my_icon_pack.provider import MyIconProvider
 
+
 def get_resource_provider():
     """Entry point factory returning resource provider."""
     # Option 1: Return pack instance directly
     return MyIconProvider()
-    
+
     # Option 2: Return tuple with pack and metadata dict
     # return (MyIconProvider(), {"prefixes": ["myicons", "mi"], "version": "1.0.0"})
-    
+
     # Option 3: Return tuple with descriptor_type, pack, and prefixes
     # return (MyIconDescriptor, MyIconProvider(), ["myicons", "mi"])
 ```
@@ -395,9 +397,9 @@ Example collision scenario:
 # cool-icons/lucide
 
 registry = ResourceRegistry()
-# Warning: Prefix 'lucide' collision: pack name 'lucide' from 'cool-icons/lucide' 
+# Warning: Prefix 'lucide' collision: pack name 'lucide' from 'cool-icons/lucide'
 # conflicts with 'acme-icons/lucide'. The prefix is ambiguous.
-# Use qualified names ('acme-icons/lucide:resource' or 'cool-icons/lucide:resource') 
+# Use qualified names ('acme-icons/lucide:resource' or 'cool-icons/lucide:resource')
 # or configure prefix_map to resolve.
 
 # Both are accessible via FQN:
@@ -409,7 +411,9 @@ content2 = registry.get_resource("cool-icons/lucide:lightbulb")  # Explicit
 
 # Can be resolved via prefix_map:
 registry = ResourceRegistry(prefix_map={"lucide": "acme-icons/lucide"})
-content = registry.get_resource("lucide:lightbulb")  # Works, resolves to acme-icons/lucide
+content = registry.get_resource(
+    "lucide:lightbulb"
+)  # Works, resolves to acme-icons/lucide
 ```
 
 ### 5.5 Prefix Map Overrides
@@ -421,7 +425,7 @@ Users can override prefix mappings via `prefix_map` parameter or environment var
 registry = ResourceRegistry(
     prefix_map={
         "icons": "acme-icons/lucide",  # Map "icons" to specific pack
-        "mi": "material-icons/core",   # Custom alias
+        "mi": "material-icons/core",  # Custom alias
     }
 )
 
@@ -492,6 +496,7 @@ collisions = registry.get_prefix_collisions()  # prefix -> [qualified_names]
 
 ```python
 _default_registry: ResourceRegistry | None = None
+
 
 def get_default_registry() -> ResourceRegistry:
     """Get the default global resource registry instance."""
@@ -590,9 +595,11 @@ if content.metadata:
 from my_icon_pack.provider import MyIconProvider
 from my_icon_pack.descriptors import MyIconDescriptor
 
+
 def get_resource_provider():
     """Entry point factory for icon pack."""
     return (MyIconDescriptor, MyIconProvider(), ["myicons", "mi"])
+
 
 # pyproject.toml
 # [project.entry-points."justmyresource.packs"]
@@ -607,14 +614,15 @@ from pathlib import Path
 from importlib.resources import files
 from justmyresource.types import ResourceContent, ResourcePack
 
+
 class FileBasedResourcePack:
     """Example resource pack that loads files from package."""
-    
+
     def __init__(self, package_name: str, prefix: str):
         self.package_name = package_name
         self.prefix = prefix
         self._base_path = Path(str(files(package_name)))
-    
+
     def get_resource(self, name: str) -> ResourceContent:
         """Get resource from file."""
         # Try SVG first
@@ -626,7 +634,7 @@ class FileBasedResourcePack:
                     content_type="image/svg+xml",
                     encoding="utf-8",
                 )
-        
+
         # Try PNG
         png_path = self._base_path / f"{name}.png"
         if png_path.exists():
@@ -635,15 +643,15 @@ class FileBasedResourcePack:
                     data=f.read(),
                     content_type="image/png",
                 )
-        
+
         raise ValueError(f"Resource not found: {name}")
-    
+
     def list_resources(self) -> Iterator[str]:
         """List all resources."""
         for path in self._base_path.iterdir():
             if path.suffix in (".svg", ".png"):
                 yield path.stem
-    
+
     def get_prefixes(self) -> list[str]:
         return [self.prefix]  # Optional aliases (pack name is auto-registered)
 ```
@@ -656,9 +664,10 @@ The `ZippedResourcePack` helper class provides a complete implementation for pac
 from justmyresource.pack_utils import ZippedResourcePack
 from justmyresource.types import PackInfo
 
+
 class LucideIconPack(ZippedResourcePack):
     """Lucide icon pack using zip storage."""
-    
+
     def __init__(self):
         super().__init__(
             package_name="justmyresource_lucide",
@@ -669,14 +678,15 @@ class LucideIconPack(ZippedResourcePack):
                 description="Lucide icon pack - Beautiful & consistent icon toolkit",
                 source_url="https://lucide.dev",
                 license_spdx="ISC",
-            )
+            ),
         )
-    
+
     def _normalize_name(self, name: str) -> str:
         """Add .svg extension if not present."""
-        if not name.endswith('.svg'):
+        if not name.endswith(".svg"):
             return f"{name}.svg"
         return name
+
 
 def get_resource_provider():
     return LucideIconPack()
@@ -718,12 +728,13 @@ from justmyresource.types import ResourceContent, ResourcePack
 from collections.abc import Iterator
 import requests
 
+
 class UnsplashImagePack:
     """Example online image pack using Unsplash API (synchronous)."""
-    
+
     def __init__(self, api_key: str):
         """Initialize Unsplash pack.
-        
+
         Args:
             api_key: Unsplash API key.
         """
@@ -731,10 +742,10 @@ class UnsplashImagePack:
         self.base_url = "https://api.unsplash.com"
         self._session = requests.Session()
         self._session.headers.update({"Authorization": f"Client-ID {api_key}"})
-    
+
     def get_resource(self, name: str) -> ResourceContent:
         """Fetch image from Unsplash API (blocking).
-        
+
         Args:
             name: Unsplash photo ID.
         """
@@ -742,12 +753,12 @@ class UnsplashImagePack:
         resp = self._session.get(f"{self.base_url}/photos/{name}")
         resp.raise_for_status()
         photo_data = resp.json()
-        
+
         # Fetch the actual image bytes (blocking)
         download_url = photo_data["urls"]["regular"]
         image_resp = self._session.get(download_url)
         image_resp.raise_for_status()
-        
+
         return ResourceContent(
             data=image_resp.content,
             content_type="image/jpeg",
@@ -756,15 +767,15 @@ class UnsplashImagePack:
                 "height": photo_data["height"],
                 "photographer": photo_data["user"]["name"],
                 "source_url": download_url,  # Optional provenance metadata in metadata dict
-            }
+            },
         )
-    
+
     def list_resources(self) -> Iterator[str]:
         """List available resource IDs (may be limited for online sources)."""
         # For online sources, this might return a limited set or raise NotImplementedError
         # depending on the pack's design
         ...
-    
+
     def get_prefixes(self) -> list[str]:
         return ["unsplash", "us"]
 ```
@@ -824,7 +835,7 @@ justmyresource list --filter "arrow-*"
 justmyresource list --verbose
 
 # Output as JSON
-justmyresource list --json
+justmyresource --json list
 ```
 
 #### `get` - Get Resource (Metadata-First)
@@ -840,7 +851,7 @@ justmyresource get lucide:lightbulb --output -
 justmyresource get lucide:lightbulb --output icon.svg
 
 # Output metadata as JSON
-justmyresource get lucide:lightbulb --json
+justmyresource --json get lucide:lightbulb
 ```
 
 #### `packs` - List Registered Packs
@@ -853,7 +864,7 @@ justmyresource packs
 justmyresource packs --verbose
 
 # Output as JSON
-justmyresource packs --json
+justmyresource --json packs
 ```
 
 #### `info` - Show Detailed Resource Information
@@ -863,12 +874,12 @@ justmyresource packs --json
 justmyresource info lucide:lightbulb
 
 # Output as JSON
-justmyresource info lucide:lightbulb --json
+justmyresource --json info lucide:lightbulb
 ```
 
 ### 9.2 Global Options
 
-All commands support these global options:
+Place global options before the command.
 
 - `--blocklist`: Comma-separated list of pack names to exclude
 - `--prefix-map`: Prefix mapping overrides (format: `"alias1=dist1/pack1,alias2=dist2/pack2"`)
@@ -955,15 +966,16 @@ Packs are free to implement their own caching strategies:
 ```python
 from functools import lru_cache
 
+
 class UnsplashImagePack:
     def __init__(self, api_key: str):
         self._session = requests.Session()
         self._cache: dict[str, ResourceContent] = {}  # Simple in-memory cache
-    
+
     def get_resource(self, name: str) -> ResourceContent:
         if name in self._cache:
             return self._cache[name]
-        
+
         # ... fetch from API (blocking) ...
         content = ResourceContent(...)
         self._cache[name] = content
@@ -974,6 +986,7 @@ Or use HTTP-level caching via `requests-cache`:
 
 ```python
 import requests_cache
+
 session = requests_cache.CachedSession()
 pack = UnsplashImagePack(api_key="xxx")
 pack._session = session  # Inject cached session
